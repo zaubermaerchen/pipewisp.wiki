@@ -260,3 +260,92 @@ to distinguish "started but has never produced data" from ordinary idle
 behavior, and external supervision or composition cannot express the desired
 behavior cleanly.
 
+---
+
+## State hooks / `--on-active`
+
+**Status:** Deferred
+
+### Idea
+
+Keep the current lifecycle event model (`first-data`, `idle`, `resume`, and
+`off`) while also exposing a state-oriented hook such as `--on-active`.
+
+The hook would run whenever the stream enters the active state, whether that
+happens when the first data is observed or when data resumes after an idle
+period.
+
+### Why it could be useful
+
+A command that should run whenever the stream becomes active currently needs
+to be configured for both `first-data` and `resume`.
+
+An `--on-active` hook could reduce that duplication and let users express the
+shared behavior directly.
+
+### Why deferred
+
+The existing events already distinguish the two meaningful transitions:
+initial activity is `first-data`, while renewed activity after inactivity is
+`resume`.
+
+Adding `--on-active` would introduce state alongside events as a second public
+concept. That would require defining how state hooks relate to event hooks,
+including their ordering, context, failure behavior, and documentation.
+
+Reducing configuration duplication alone does not justify that additional
+public model, and there is currently no concrete use case that requires an
+active-state hook rather than separate `first-data` and `resume` hooks.
+
+### Reconsider when
+
+Reconsider state hooks when a concrete use case needs identical behavior
+across initial and resumed activity, and expressing that behavior through the
+existing event hooks creates a practical problem beyond minor configuration
+duplication.
+
+---
+
+## `--tag`
+
+**Status:** Deferred
+
+### Idea
+
+Allow a pipewisp instance to carry one or more group labels in addition to its
+identity, for example:
+
+```sh
+pipewisp --name camera-1 --tag camera --tag production
+```
+
+Tags could be exposed in diagnostics or hook context so output from multiple
+instances could be grouped and filtered with tools such as `grep`.
+
+### Why it could be useful
+
+`--name` identifies a specific pipewisp instance. Tags could classify several
+instances under shared labels, making it easier to search diagnostics or apply
+common external behavior across a group.
+
+### Why deferred
+
+The current `--name` option provides sufficient identity for the demonstrated
+diagnostic and hook use cases.
+
+Tags would add more specification surface than a single label suggests. The
+interface would need to define whether multiple values are allowed, how
+duplicates are handled, whether order is significant, which characters are
+valid, and how tags are represented in diagnostics and exposed to hook
+commands.
+
+There is currently no concrete demand that justifies establishing those
+semantics as part of the public interface.
+
+### Reconsider when
+
+Reconsider `--tag` when users need to classify multiple named instances for a
+specific diagnostic or hook workflow and external naming conventions are not
+sufficient.
+
+
