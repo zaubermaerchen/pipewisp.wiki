@@ -187,3 +187,76 @@ substantial lifecycle complexity without a demonstrated requirement.
 Reconsider asynchronous hooks when a concrete use case cannot be implemented
 cleanly with an external command or composition and requires pipewisp itself to
 manage concurrent hook lifecycles.
+
+---
+
+## First-data timeout
+
+**Status:** Deferred
+
+### Idea
+
+Detect when no input data has arrived within a configured duration after
+pipewisp starts.
+
+For example:
+
+```sh
+pipewisp \
+  --first-data-timeout 5s \
+  --on-first-data-timeout 'notify-send "no data"'
+```
+
+Unlike `idle`, this would represent the state before the stream has ever
+become active.
+
+A possible lifecycle would be:
+
+```text
+on
+ |
+ +-- first-data-timeout
+ |       |
+ |       +-- first-data
+ |
+ +-- first-data
+         |
+         +-- idle <-> resume
+```
+
+A timeout event would not necessarily terminate pipewisp. It could remain a
+lifecycle notification and allow policy to be implemented by the hook.
+
+### Why it could be useful
+
+pipewisp is in a natural position to know that the stream has started but no
+data has arrived yet.
+
+This could be useful for unattended pipelines where starting successfully but
+never producing data is itself a condition worth observing.
+
+It is also semantically different from `idle`: an idle stream was previously
+active, while a stream waiting for its first byte has never become active.
+
+### Why deferred
+
+There is currently no concrete use case that justifies adding another
+lifecycle event and its associated CLI surface.
+
+For interactive use, a pipeline that fails to produce its first data would
+normally be stopped manually and the producer investigated rather than waiting
+for pipewisp to report a timeout.
+
+For unattended operation, supervision or monitoring outside pipewisp may also
+be a more appropriate place to enforce startup policy.
+
+Although pipewisp can observe this state accurately, observability alone is
+not sufficient reason to expand the lifecycle model.
+
+### Reconsider when
+
+Reconsider first-data timeout when a real unattended-pipeline use case needs
+to distinguish "started but has never produced data" from ordinary idle
+behavior, and external supervision or composition cannot express the desired
+behavior cleanly.
+
