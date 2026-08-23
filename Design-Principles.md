@@ -50,6 +50,34 @@ adequately. The same test applies to requests for per-hook timeouts or error
 policies: composition is preferred while independent pipewisp processes model
 the desired behavior cleanly.
 
+## Fill the gap, not the whole space
+
+pipewisp exists to fill a narrow gap between existing Unix tools: observing
+byte-stream lifecycle transitions and connecting them to external commands. It
+should not absorb neighboring responsibilities merely because implementing
+them would be convenient.
+
+The intended boundary is:
+
+```text
+Transport        -> socat / nc
+Progress / rate  -> pv
+Timestamps       -> ts
+Log routing      -> logger
+Lifecycle hooks  -> pipewisp
+```
+
+`"possible to implement" != "belongs in the core"`
+
+When an adjacent requirement can be solved naturally through composition,
+pipewisp should leave it to the existing external tool. A built-in feature is
+justified only when it represents lifecycle meaning that pipewisp uniquely
+observes or when composition cannot express the required behavior cleanly.
+
+This principle was inspired by the Findy Code idea of *sukima-kagu OSS*
+("gap-filling furniture OSS"): a focused tool can be valuable precisely because
+it fits a narrow space without trying to furnish the whole room.
+
 ## Keep the core small
 
 pipewisp should remain focused on byte-preserving passthrough and stream
