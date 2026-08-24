@@ -22,9 +22,10 @@ stream transformations and do not receive the passthrough stream on stdin.
 Transforming, filtering, or interpreting data belongs in another process in the
 pipeline.
 
-Lifecycle events describe meaningful state around the stream, such as process
-activation (`on`), observation of the first data (`first-data`), transitions to
-and from inactivity (`idle` and `resume`), and stream completion (`off`).
+Lifecycle events describe meaningful state around the stream, such as readiness
+before stream processing (`ready`), observation of the first data (`first-data`),
+transitions to and from inactivity (`idle` and `resume`), and lifecycle shutdown
+(`shutdown`).
 
 ## Prefer composition over built-in complexity
 
@@ -38,8 +39,8 @@ composed as separate pipewisp processes:
 
 ```sh
 producer \
-  | pipewisp --on 'ledctl on' \
-  | pipewisp --on 'notify-start' \
+  | pipewisp --on-ready 'ledctl on' \
+  | pipewisp --on-ready 'notify-start' \
   | consumer
 ```
 
@@ -108,7 +109,7 @@ lifecycle context through `PIPEWISP_*` environment variables:
 - `PIPEWISP_EVENT`
 - `PIPEWISP_BYTES`
 - `PIPEWISP_DURATION_MILLISECONDS`
-- `PIPEWISP_REASON` for applicable `off` events
+- `PIPEWISP_REASON` for applicable `shutdown` events
 
 External commands can translate this context into domain-specific behavior.
 Adding a new integration should not require pipewisp to know the integration's

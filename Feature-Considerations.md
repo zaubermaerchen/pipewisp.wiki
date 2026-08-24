@@ -26,8 +26,8 @@ example:
 
 ```sh
 pipewisp \
-  --on 'ledctl on' \
-  --on 'notify-start'
+  --on-ready 'ledctl on' \
+  --on-ready 'notify-start'
 ```
 
 ### Why it could be useful
@@ -42,8 +42,8 @@ processes:
 
 ```sh
 producer \
-  | pipewisp --on 'ledctl on' \
-  | pipewisp --on 'notify-start' \
+  | pipewisp --on-ready 'ledctl on' \
+  | pipewisp --on-ready 'notify-start' \
   | consumer
 ```
 
@@ -68,13 +68,13 @@ cannot be represented cleanly by composing pipewisp processes.
 
 ### Idea
 
-Expose the handled signal to the `off` hook when termination was caused by a
+Expose the handled signal to the `shutdown` hook when termination was caused by a
 signal.
 
 For example:
 
 ```text
-PIPEWISP_EVENT=off
+PIPEWISP_EVENT=shutdown
 PIPEWISP_REASON=signal
 PIPEWISP_SIGNAL=SIGTERM
 ```
@@ -91,7 +91,7 @@ context and allow hooks to distinguish, for example, SIGINT from SIGTERM.
 
 In typical cleanup scenarios, SIGINT and SIGTERM lead to the same action.
 
-There is currently no concrete use case requiring an `off` hook to behave
+There is currently no concrete use case requiring a `shutdown` hook to behave
 differently depending on which handled signal caused shutdown.
 
 The fact that the information is inexpensive to expose is not, by itself, a
@@ -268,8 +268,8 @@ behavior cleanly.
 
 ### Idea
 
-Keep the current lifecycle event model (`first-data`, `idle`, `resume`, and
-`off`) while also exposing a state-oriented hook such as `--on-active`.
+Keep the current lifecycle event model (`ready`, `first-data`, `idle`, `resume`,
+and `shutdown`) while also exposing a state-oriented hook such as `--on-active`.
 
 The hook would run whenever the stream enters the active state, whether that
 happens when the first data is observed or when data resumes after an idle
@@ -347,5 +347,4 @@ semantics as part of the public interface.
 Reconsider `--tag` when users need to classify multiple named instances for a
 specific diagnostic or hook workflow and external naming conventions are not
 sufficient.
-
 
