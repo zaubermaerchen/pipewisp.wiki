@@ -348,3 +348,135 @@ Reconsider `--tag` when users need to classify multiple named instances for a
 specific diagnostic or hook workflow and external naming conventions are not
 sufficient.
 
+---
+
+## `PIPEWISP_NAME`
+
+**Status:** Deferred
+
+### Idea
+
+Expose the identity configured by `--name` to hook commands:
+
+```text
+PIPEWISP_NAME=relay
+```
+
+For example:
+
+```sh
+pipewisp --name relay --on-idle 'notify-idle'
+```
+
+The hook could then use the same instance identity that pipewisp uses in its
+runtime diagnostic prefix.
+
+### Why it could be useful
+
+A shared hook command may be used by several named pipewisp instances. Passing
+the configured name automatically would let that command identify its source
+without repeating the identity in a separate environment variable or command
+argument.
+
+It could also prevent the diagnostic name and the identity supplied manually to
+the hook from drifting apart.
+
+### Why deferred
+
+`--name` currently has one deliberately narrow purpose: identifying the source
+of pipewisp-generated runtime diagnostics when several instances are composed.
+It does not change hook commands, hook output, or hook context.
+
+The existing environment behavior can already express the proposed hook input.
+Unknown `PIPEWISP_*` variables are preserved, so a caller may explicitly use:
+
+```sh
+PIPEWISP_NAME=relay \
+  pipewisp --name relay --on-idle 'notify-idle'
+```
+
+Making `PIPEWISP_NAME` owned context would also require compatibility decisions.
+In particular, the interface would need to define whether a parent value is
+replaced, preserved, or removed when `--name` is present or absent. Existing
+callers may already use that currently unowned variable.
+
+Avoiding a duplicated value alone does not yet justify expanding the public
+hook context and changing the treatment of an inherited environment variable.
+
+### Reconsider when
+
+Reconsider `PIPEWISP_NAME` when a concrete workflow reuses one hook across
+named instances and needs the diagnostic identity inside that hook, and
+supplying the identity explicitly creates a practical mismatch or maintenance
+problem.
+
+---
+
+## First-output hook
+
+**Status:** Deferred
+
+### Idea
+
+Add a lifecycle hook such as `--on-first-output` that runs exactly once after
+the first successful write of one or more passthrough bytes to stdout.
+
+A possible ordering would be:
+
+```text
+first-data
+    |
+    +-- first successful stdout write
+            |
+            +-- first-output
+```
+
+The hook context would use an event such as:
+
+```text
+PIPEWISP_EVENT=first-output
+PIPEWISP_BYTES=1
+```
+
+### Why it could be useful
+
+`first-data` is observed after the first non-empty input read and before those
+bytes are written to passthrough stdout. A downstream write can still fail or
+the downstream consumer can already be closed after that event.
+
+A first-output hook could support a side effect that should begin only after
+pipewisp has successfully forwarded at least one byte, rather than when input
+activity is first observed.
+
+### Why deferred
+
+There is currently no concrete use case that requires this distinction. For
+typical activity indicators and lifecycle notifications, observing the first
+input data is the meaningful transition and the existing `first-data` hook is
+sufficient.
+
+The event would also add semantics directly beside the data path. Its contract
+would need to define:
+
+- whether a partial write returning both `n > 0` and an error triggers the
+  event;
+- ordering relative to `first-data`, idle, resume, and shutdown;
+- strict hook-failure behavior after bytes have already reached stdout;
+- the exact `PIPEWISP_BYTES` snapshot;
+- effects on `io.Copy`, `WriterTo`, `ReaderFrom`, and zero-copy fast paths; and
+- behavior for writers that report unusual short-write results.
+
+Most importantly, a successful `Write` only means that the configured stdout
+writer accepted bytes. It does not prove that a downstream process parsed,
+persisted, displayed, or otherwise acted on them. The name and documentation
+would need to avoid implying end-to-end delivery acknowledgment.
+
+Adding another public event and copy-path observation barrier is not justified
+without a workflow that needs precisely the guarantee pipewisp can provide.
+
+### Reconsider when
+
+Reconsider a first-output hook when a concrete use case must run a side effect
+only after at least one successful stdout write, `first-data` is observably too
+early, and writer acceptance is a sufficient guarantee without downstream
+acknowledgment.
